@@ -25,7 +25,12 @@ plex() { curl -sf -m 20 -H 'Accept: application/json' -H 'X-Plex-Client-Identifi
 
 case "${1:-}" in
 up)
-  [ -d "$MUSIC" ] || cargo run --release --manifest-path "$ROOT/seed/Cargo.toml" -- "$MUSIC"
+  if [ ! -d "$MUSIC" ]; then
+    # Made elsewhere first, so that a failure doesn't leave half a library behind.
+    rm -rf "$MUSIC.part"
+    cargo run --release --manifest-path "$ROOT/seed/Cargo.toml" -- "$MUSIC.part"
+    mv "$MUSIC.part" "$MUSIC"
+  fi
   "$ENGINE" rm -f -v "$NAME" >/dev/null 2>&1 || true
   # ALLOWED_NETWORKS lets this machine reach an unclaimed server without a token.
   "$ENGINE" run -d --name "$NAME" -p "127.0.0.1:$PORT:32400" -e TZ=UTC \
@@ -38,13 +43,13 @@ up)
   done
   plex -X PUT "$BASE/:/prefs?FriendlyName=Listening%20Room" >/dev/null
   plex -X POST "$BASE/library/sections?name=Music&type=artist&agent=tv.plex.agents.none&scanner=Plex%20Music&language=en-US&location=/data/music" >/dev/null
-  want=$(find "$MUSIC" -type f ! -name '*.jpg' ! -name '*.lrc' | wc -l)
+  want=$(find "$MUSIC" -type f ! -name '*.jpg' ! -name '*.lrc' | wc -l | tr -d ' ')
   for _ in $(seq 120); do
     have=$(plex "$BASE/library/sections/1/all?type=10" | sed -n 's/^{"MediaContainer":{"size":\([0-9]*\).*/\1/p')
     [ "${have:-0}" -ge "$want" ] && break
     sleep 2
   done
-  echo "Plex is ready at $BASE with ${have:-0} of $want tracks:  tmi --server $BASE"
+  echo "Plex is ready at $BASE with ${have:-0} of $want tracks:  TMI_TOKEN=none tmi login $BASE"
   ;;
 down) "$ENGINE" rm -f -v "$NAME" >/dev/null ;;
 logs) "$ENGINE" logs "$NAME" ;;

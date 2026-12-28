@@ -141,8 +141,8 @@ impl Analyzer {
         let fall = 2.2 + (1.0 - self.smoothing).powi(2) * 16.0;
         let rise = 1.0 - (-dt * (16.0 + (1.0 - self.smoothing) * 70.0)).exp();
         let mut moved = 0.0;
-        for p in 0..POINTS {
-            let (l, r) = (shape(spectra[0][p], p), shape(spectra[1][p], p));
+        for (p, (l, r)) in spectra[0].iter().zip(&spectra[1]).enumerate() {
+            let (l, r) = (shape(*l, p), shape(*r, p));
             let m = l.max(r);
             moved += (m - self.raw[p]).max(0.0) * if p < POINTS / 3 { 2.0 } else { 0.6 };
             self.raw[p] = m;

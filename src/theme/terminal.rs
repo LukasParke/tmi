@@ -72,9 +72,7 @@ fn exchange(query: &str, patience: Duration) -> Option<Vec<u8>> {
     tty.flush().ok()?;
     let (start, mut out, mut buf) = (Instant::now(), Vec::new(), [0u8; 1024]);
     while let Some(left) = patience.checked_sub(start.elapsed()) {
-        let mut fd = libc::pollfd { fd: tty.as_raw_fd(), events: libc::POLLIN, revents: 0 };
-        // SAFETY: one valid pollfd, and its count.
-        if unsafe { libc::poll(&mut fd, 1, left.as_millis() as i32) } <= 0 {
+        if !readable(tty.as_raw_fd(), left) {
             break;
         }
         let n = tty.read(&mut buf).ok()?;
@@ -84,6 +82,22 @@ fn exchange(query: &str, patience: Duration) -> Option<Vec<u8>> {
         }
     }
     (!out.is_empty()).then_some(out)
+}
+
+/// Wait for something to read. Not with `poll`: on macOS it can't watch /dev/tty and returns at once.
+#[cfg(unix)]
+fn readable(fd: std::os::fd::RawFd, patience: Duration) -> bool {
+    if !(0..libc::FD_SETSIZE as i32).contains(&fd) {
+        return false;
+    }
+    let mut time = libc::timeval { tv_sec: patience.as_secs() as _, tv_usec: patience.subsec_micros() as _ };
+    // SAFETY: the set is initialised before use, and `fd` was just checked to fit into it.
+    unsafe {
+        let mut set = std::mem::zeroed();
+        libc::FD_ZERO(&mut set);
+        libc::FD_SET(fd, &mut set);
+        libc::select(fd + 1, &mut set, std::ptr::null_mut(), std::ptr::null_mut(), &mut time) > 0
+    }
 }
 
 #[cfg(not(unix))]
@@ -133,6 +147,19 @@ fn colour(s: &str) -> Option<Rgb> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(unix)]
+    fn silence_is_not_waited_for_forever() {
+        use std::io::Write;
+        use std::os::fd::AsRawFd;
+        let (mut near, far) = std::os::unix::net::UnixStream::pair().unwrap();
+        let start = Instant::now();
+        assert!(!readable(far.as_raw_fd(), Duration::from_millis(60)));
+        assert!((50..2000).contains(&start.elapsed().as_millis()));
+        near.write_all(b"x").unwrap();
+        assert!(readable(far.as_raw_fd(), Duration::from_secs(5)));
+    }
 
     #[test]
     fn parses_a_real_reply() {

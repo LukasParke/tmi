@@ -23,7 +23,7 @@ The music in these pictures is invented; see [Working on it](#working-on-it).
 You need Rust 1.90 or newer, and on Linux the ALSA headers (`alsa-lib` on Arch, `libasound2-dev` on Debian).
 
 ```sh
-cargo install --git https://github.com/LukasParke/tmi
+cargo install --locked --git https://github.com/LukasParke/tmi tmi
 tmi
 ```
 
