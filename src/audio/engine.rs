@@ -615,13 +615,11 @@ impl Engine {
 /// The sound servers first: they name the stream in mixers and move it between devices.
 fn hosts() -> Vec<cpal::Host> {
     #[allow(unused_mut)]
-    let mut hosts = vec![];
     #[cfg(target_os = "linux")]
-    if let Ok(h) = cpal::host_from_id(cpal::HostId::PulseAudio) {
-        hosts.push(h);
-    }
-    hosts.push(cpal::default_host());
-    hosts
+    let first = cpal::host_from_id(cpal::HostId::PulseAudio).ok();
+    #[cfg(not(target_os = "linux"))]
+    let first = None;
+    first.into_iter().chain([cpal::default_host()]).collect()
 }
 
 /// Which output would play, for `tmi doctor`.
