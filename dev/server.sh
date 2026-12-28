@@ -43,7 +43,7 @@ up)
   done
   plex -X PUT "$BASE/:/prefs?FriendlyName=Listening%20Room" >/dev/null
   plex -X POST "$BASE/library/sections?name=Music&type=artist&agent=tv.plex.agents.none&scanner=Plex%20Music&language=en-US&location=/data/music" >/dev/null
-  want=$(find "$MUSIC" -type f ! -name '*.jpg' ! -name '*.lrc' | wc -l)
+  want=$(find "$MUSIC" -type f ! -name '*.jpg' ! -name '*.lrc' | wc -l | tr -d ' ')
   for _ in $(seq 120); do
     have=$(plex "$BASE/library/sections/1/all?type=10" | sed -n 's/^{"MediaContainer":{"size":\([0-9]*\).*/\1/p')
     [ "${have:-0}" -ge "$want" ] && break
