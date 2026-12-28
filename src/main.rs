@@ -249,7 +249,12 @@ fn doctor(paths: &Paths) -> Result<()> {
             picker.map_or("blocks".into(), |p| format!("{:?}", p.protocol_type()).to_lowercase())
         );
     }
-    let (_, th) = theme::Source::load(if cfg.theme == "terminal" { "tokyo-night" } else { &cfg.theme });
+    // This may ask the terminal for its colors, and the answer must not land on the screen.
+    let raw = terminal::enable_raw_mode().is_ok();
+    let (_, th) = theme::Source::load(&cfg.theme);
+    if raw {
+        terminal::disable_raw_mode()?;
+    }
     println!("theme      {} ({})", th.name, cfg.theme);
     println!("sound      {}", audio::engine::describe(&cfg.output));
     let s = Session::load(&paths.session);

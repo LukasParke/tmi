@@ -10,6 +10,7 @@ mod synth;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::LazyLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use synth::{RATE, Style};
 
@@ -96,11 +97,18 @@ fn safe(s: &str) -> String {
     s.chars().map(|c| if r#"/\:*?"<>|"#.contains(c) { '_' } else { c }).collect()
 }
 
+/// Homebrew's ffmpeg comes without it. The one built in is worse, but always there.
+static LIBVORBIS: LazyLock<bool> = LazyLock::new(|| {
+    let out = Command::new("ffmpeg").args(["-hide_banner", "-encoders"]).output();
+    out.is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains(" libvorbis "))
+});
+
 fn encode(path: &Path, pcm: &[i16], album: &Album, title: &str, number: usize) {
     let codec: &[&str] = match album.format {
         "mp3" => &["-c:a", "libmp3lame", "-b:a", "320k"],
         "m4a" => &["-c:a", "aac", "-b:a", "256k"],
-        "ogg" => &["-c:a", "libvorbis", "-q:a", "7"],
+        "ogg" if *LIBVORBIS => &["-c:a", "libvorbis", "-q:a", "7"],
+        "ogg" => &["-c:a", "vorbis", "-strict", "experimental", "-q:a", "7"],
         "opus" => &["-c:a", "libopus", "-b:a", "160k"],
         _ => &["-c:a", "flac"],
     };

@@ -25,7 +25,12 @@ plex() { curl -sf -m 20 -H 'Accept: application/json' -H 'X-Plex-Client-Identifi
 
 case "${1:-}" in
 up)
-  [ -d "$MUSIC" ] || cargo run --release --manifest-path "$ROOT/seed/Cargo.toml" -- "$MUSIC"
+  if [ ! -d "$MUSIC" ]; then
+    # Made elsewhere first, so that a failure doesn't leave half a library behind.
+    rm -rf "$MUSIC.part"
+    cargo run --release --manifest-path "$ROOT/seed/Cargo.toml" -- "$MUSIC.part"
+    mv "$MUSIC.part" "$MUSIC"
+  fi
   "$ENGINE" rm -f -v "$NAME" >/dev/null 2>&1 || true
   # ALLOWED_NETWORKS lets this machine reach an unclaimed server without a token.
   "$ENGINE" run -d --name "$NAME" -p "127.0.0.1:$PORT:32400" -e TZ=UTC \
@@ -44,7 +49,7 @@ up)
     [ "${have:-0}" -ge "$want" ] && break
     sleep 2
   done
-  echo "Plex is ready at $BASE with ${have:-0} of $want tracks:  tmi --server $BASE"
+  echo "Plex is ready at $BASE with ${have:-0} of $want tracks:  TMI_TOKEN=none tmi login $BASE"
   ;;
 down) "$ENGINE" rm -f -v "$NAME" >/dev/null ;;
 logs) "$ENGINE" logs "$NAME" ;;

@@ -183,7 +183,7 @@ impl Art {
                 m.retain(|_, u| u.seen.load(Relaxed) >= cut);
             }
         }
-        if now % 32 == 0 {
+        if now.is_multiple_of(32) {
             trim(&mut self.pics, 220);
             trim(&mut self.mosaics, 500);
             trim(&mut self.sharp, 90);

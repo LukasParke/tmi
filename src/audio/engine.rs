@@ -694,8 +694,8 @@ fn open_device(device: &cpal::Device, pulse: bool, shared: &Arc<Shared>) -> Resu
                     [0.0; 2]
                 }
             };
-            for c in 0..2 {
-                sh.tap[(at % TAP) * 2 + c].store(s[c].to_bits(), Relaxed);
+            for (c, v) in s.iter().enumerate() {
+                sh.tap[(at % TAP) * 2 + c].store(v.to_bits(), Relaxed);
             }
             at += 1;
             put(i, s.map(|v| soft_clip(v * volume)));
