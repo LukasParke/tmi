@@ -1,3 +1,0 @@
-# Terminal Music Interface
-
-Test

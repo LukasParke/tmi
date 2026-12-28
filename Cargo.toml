@@ -1,0 +1,70 @@
+[package]
+name = "tmi"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "A terminal music interface for your Plex library"
+license = "MIT"
+authors = ["Luke Parke"]
+repository = "https://github.com/LukasParke/tmi"
+readme = "README.md"
+keywords = ["plex", "music", "tui", "terminal", "visualizer"]
+categories = ["command-line-utilities", "multimedia::audio"]
+publish = false
+
+[dependencies]
+plex-api = { path = "vendor/plex-api" }
+
+anyhow = "1"
+clap = { version = "4.6", features = ["derive"] }
+cpal = { version = "0.18", features = ["pulseaudio"] }
+crossbeam-channel = "0.5"
+crossterm = "0.29"
+directories = "6"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+nucleo-matcher = "0.3"
+qrcode = { version = "0.15", default-features = false }
+ratatui = "0.30"
+ratatui-image = { version = "12", default-features = false, features = ["crossterm"] }
+realfft = "3.5"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+rtrb = "0.4"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+symphonia = { version = "0.6", features = ["all"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time"] }
+toml = "1.2"
+toml_edit = "0.25"
+unicode-segmentation = "1"
+unicode-width = "0.2"
+ab_glyph = { version = "0.2.33", features = ["variable-fonts"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+souvlaki = { version = "0.9", default-features = false, features = ["use_zbus"] }
+
+[lints.clippy]
+# Drawing takes a place, a size and what to draw.
+too_many_arguments = "allow"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+# The generated SDK is large, and none of its code is hot.
+[profile.dev.package.plex-api]
+opt-level = 0
+
+[profile.release]
+# Optimising across crates would take minutes more, nearly all of it on the SDK.
+lto = "off"
+strip = true
+
+[profile.release.package.plex-api]
+opt-level = 1
