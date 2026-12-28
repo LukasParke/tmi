@@ -1,0 +1,28 @@
+[package]
+name = "plex-api"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Client for the Plex Media Server API"
+license = "MIT"
+authors = ["Luke Parke"]
+repository = "https://github.com/LukasParke/plex-api-spec"
+homepage = "https://github.com/LukasParke/plex-api-spec"
+keywords = ["plex", "media-server", "api"]
+readme = "README.md"
+include = ["src/**", "/LICENSE*", "README.md", "API.md", "models.md", "docs/**", "examples/**"]
+
+[features]
+default = ["reqwest-rustls"]
+serde-json = ["dep:serde", "dep:serde_json"]
+http = ["dep:url"]
+reqwest-rustls = ["http", "dep:reqwest", "reqwest/rustls-tls", "dep:tokio"]
+
+[dependencies]
+serde = { version = "1.0.228", optional = true }
+serde_json = { version = "1.0.151", optional = true, features = ["raw_value"] }
+url = { version = "2.5.8", optional = true }
+reqwest = { version = "0.12.28", optional = true, default-features = false }
+tokio = { version = "1", optional = true, default-features = false, features = ["time"] }
+
+
